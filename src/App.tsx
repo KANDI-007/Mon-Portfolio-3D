@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import Hero from './components/Hero';
 import About from './components/About';
 import Gallery from './components/Gallery';
@@ -9,13 +9,21 @@ import Education from './components/Education';
 import Contact from './components/Contact';
 import Navigation from './components/Navigation';
 import Footer from './components/Footer';
-import ScrollRobot from './components/ScrollRobot';
-import LoadingScreen from './components/LoadingScreen';
 import WhatsAppFloat from './components/WhatsAppFloat';
 
+const ScrollRobot = lazy(() => import('./components/ScrollRobot'));
+
 function App() {
-  const [isLoading, setIsLoading] = useState(true);
   const [activeSection, setActiveSection] = useState('hero');
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    setIsDesktop(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -36,28 +44,27 @@ function App() {
   }, []);
 
   return (
-    <>
-      {isLoading && <LoadingScreen onComplete={() => setIsLoading(false)} />}
-      {!isLoading && (
-        <div className="app-shell relative min-h-screen overflow-x-hidden bg-slate-950 font-sans text-gray-100">
-          <div className="app-atmosphere pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_12%_8%,rgba(212,175,55,0.08),transparent_36%),radial-gradient(circle_at_88%_18%,rgba(37,99,235,0.12),transparent_40%)]" />
-          <div className="relative z-10">
+    <div className="app-shell relative min-h-screen overflow-x-hidden bg-slate-950 font-sans text-gray-100">
+      <div className="app-atmosphere pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_12%_8%,rgba(212,175,55,0.08),transparent_36%),radial-gradient(circle_at_88%_18%,rgba(37,99,235,0.12),transparent_40%)]" />
+      <div className="relative z-10">
+        {isDesktop && (
+          <Suspense fallback={null}>
             <ScrollRobot />
-            <Navigation activeSection={activeSection} />
-            <Hero />
-            <About />
-            <Gallery />
-            <Skills />
-            <Experience />
-            <Projects />
-            <Education />
-            <Contact />
-            <Footer />
-            <WhatsAppFloat />
-          </div>
-        </div>
-      )}
-    </>
+          </Suspense>
+        )}
+        <Navigation activeSection={activeSection} />
+        <Hero />
+        <About />
+        <Gallery />
+        <Skills />
+        <Experience />
+        <Projects />
+        <Education />
+        <Contact />
+        <Footer />
+        <WhatsAppFloat />
+      </div>
+    </div>
   );
 }
 

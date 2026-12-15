@@ -1,9 +1,5 @@
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Sphere, MeshDistortMaterial } from '@react-three/drei';
 import { Mail, Phone, MapPin, Download, Github, Linkedin, Instagram, ArrowRight } from 'lucide-react';
-import { useRef, useEffect, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
+import { lazy, Suspense, useRef, useEffect, useState, type CSSProperties } from 'react';
 import { motion, useScroll, useTransform, useSpring, type MotionValue } from 'framer-motion';
 import {
   site,
@@ -16,45 +12,7 @@ import {
 import { portraitPhotos } from '../utils/imagePaths';
 import { usePreferences } from '../context/PreferencesContext';
 
-const AnimatedSphere = () => {
-  const sphereRef = useRef<THREE.Mesh>(null);
-  const mouseRef = useRef({ x: 0, y: 0 });
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      mouseRef.current = {
-        x: (e.clientX / window.innerWidth) * 2 - 1,
-        y: -(e.clientY / window.innerHeight) * 2 + 1,
-      };
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
-
-  useFrame(() => {
-    if (sphereRef.current) {
-      sphereRef.current.rotation.x += 0.001;
-      sphereRef.current.rotation.y += 0.001;
-      sphereRef.current.position.x = mouseRef.current.x * 0.35;
-      sphereRef.current.position.y = mouseRef.current.y * 0.35;
-    }
-  });
-
-  return (
-    <Sphere ref={sphereRef as any} visible args={[1, 100, 200]} scale={2.4}>
-      <MeshDistortMaterial
-        color="#0f172a"
-        attach="material"
-        distort={0.45}
-        speed={1.8}
-        roughness={0.08}
-        metalness={0.92}
-        emissive="#d4af37"
-        emissiveIntensity={0.28}
-      />
-    </Sphere>
-  );
-};
+const HeroCanvas = lazy(() => import('./HeroCanvas'));
 
 /** Rayon orbital en % — juste hors de la photo agrandie */
 const ORBIT_RADIUS = 52;
@@ -66,12 +24,10 @@ const ORBIT_RADIUS = 52;
 const OrbitBadge = ({
   role,
   baseAngle,
-  index,
   rotate,
 }: {
   role: string;
   baseAngle: number;
-  index: number;
   rotate: MotionValue<number>;
 }) => {
   const left = useTransform(rotate, (r) => {
@@ -85,9 +41,7 @@ const OrbitBadge = ({
 
   return (
     <motion.span
-      initial={{ opacity: 0, scale: 0.35 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: 1.05 + index * 0.06, type: 'spring', stiffness: 200, damping: 16 }}
+      initial={false}
       style={{ left, top, x: '-50%', y: '-50%' }}
       className="orbit-badge pointer-events-none absolute z-30 rounded-full border border-gold-400/50 bg-slate-950/95 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-gold-100 sm:px-3.5 sm:py-1.5 sm:text-[12px]"
     >
@@ -160,7 +114,6 @@ const OrbitPortrait = () => {
             key={role}
             role={role}
             baseAngle={baseAngle}
-            index={index}
             rotate={rotate}
           />
         );
@@ -173,14 +126,14 @@ const OrbitPortrait = () => {
       <div className="absolute left-1/2 top-1/2 z-20 w-[58%] -translate-x-1/2 -translate-y-1/2 sm:w-[56%] lg:w-[54%]">
         <PhotoBurst show={burstShow} />
 
-        <div className="hero-photo-core overflow-hidden rounded-[1.35rem] border-2 border-gold-400/70 shadow-[0_0_50px_rgba(212,175,55,0.4)] sm:rounded-[1.75rem]">
+        <div className="hero-photo-core overflow-hidden [overflow:clip] rounded-[1.35rem] border-2 border-gold-400/70 shadow-[0_0_50px_rgba(212,175,55,0.4)] sm:rounded-[1.75rem]">
           <img
             src={portraitPhotos.hero}
             alt={site.name}
             width={680}
             height={900}
             fetchPriority="high"
-            className="aspect-[3/4] h-auto w-full object-cover object-[center_18%]"
+            className="haut-image aspect-[3/4] h-auto w-full object-cover object-[center_18%]"
           />
         </div>
       </div>
@@ -211,58 +164,45 @@ const Hero = () => {
       <div className="hero-bg absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(212,175,55,0.14),transparent_42%),radial-gradient(circle_at_85%_10%,rgba(37,99,235,0.18),transparent_40%),linear-gradient(180deg,#020617,#0b1224 55%,#020617)]" />
 
       {showCanvas && (
-        <div className="pointer-events-none absolute right-[-8%] top-16 hidden h-[560px] w-[560px] opacity-50 lg:block">
-          <Canvas camera={{ position: [0, 0, 5] }}>
-            <ambientLight intensity={0.45} />
-            <directionalLight position={[10, 10, 5]} intensity={1} />
-            <pointLight position={[-8, -6, 4]} intensity={0.7} color="#d4af37" />
-            <AnimatedSphere />
-            <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.4} />
-          </Canvas>
-        </div>
+        <Suspense fallback={null}>
+          <HeroCanvas />
+        </Suspense>
       )}
 
       <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
         <div className="order-2 space-y-8 lg:order-1">
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.85 }}
-            className="font-display text-2xl text-gold-300 sm:text-3xl"
-          >
+          <p className="font-display text-2xl text-gold-300 sm:text-3xl">
             {t.hero.hello}
-          </motion.p>
+          </p>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.95 }}
-          >
+          <div>
             <p className="mb-2 text-sm font-semibold uppercase tracking-[0.28em] text-gold-400">
               {title}
             </p>
-            <h1 className="font-display text-5xl leading-[0.95] sm:text-7xl">
-              <span className="block text-white">{t.hero.iAm}</span>
-              <span className="gold-shimmer block">{site.firstName}</span>
-              <span className="block text-gold-400">{site.lastName}</span>
+            <h1 className="haut-titre font-display text-5xl leading-[1.06] sm:text-7xl">
+              <span className="ligne-cache">
+                <span className="ligne block text-white" style={{ '--i': 0 } as CSSProperties}>
+                  {t.hero.iAm}
+                </span>
+              </span>
+              <span className="ligne-cache">
+                <span className="ligne gold-shimmer block pb-1" style={{ '--i': 1 } as CSSProperties}>
+                  {site.firstName}
+                </span>
+              </span>
+              <span className="ligne-cache">
+                <span className="ligne block text-gold-400" style={{ '--i': 2 } as CSSProperties}>
+                  {site.lastName}
+                </span>
+              </span>
             </h1>
-          </motion.div>
+          </div>
 
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.05 }}
-            className="max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg"
-          >
+          <p className="max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">
             {tagline}
-          </motion.p>
+          </p>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.1 }}
-            className="flex flex-wrap gap-3"
-          >
+          <div className="flex flex-wrap gap-3">
             {contactInfo.map((info) => (
               <a
                 key={info.text}
@@ -277,14 +217,9 @@ const Hero = () => {
                 <span className="text-sm font-medium text-slate-100 group-hover:text-gold-200">{info.text}</span>
               </a>
             ))}
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.15 }}
-            className="flex flex-wrap gap-3"
-          >
+          <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => scrollToSection('projects')}
@@ -308,7 +243,7 @@ const Hero = () => {
               <Download size={18} />
               {t.hero.downloadCv}
             </a>
-          </motion.div>
+          </div>
 
           <div className="flex items-center gap-3">
             {[
